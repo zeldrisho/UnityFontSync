@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Renamed the project and plugin to UnityFontSync, with the new GUID `zeldrisho.UnityFontSync`. Remove the old DLL when upgrading; the plugin warns if it still finds it and copies the old config if the new one does not exist.
+- Renamed the project and plugin to UnityFontSync, with the new GUID `zeldrisho.UnityFontSync`. Remove the old DLL when upgrading; the plugin warns if it still finds it, skips font changes if the old plugin is loaded, and copies the old config if the new one does not exist.
 - Made required glyph coverage configurable while keeping printable ASCII and precomposed Vietnamese as the default.
 
 ## [1.0.0] - 2026-10-15

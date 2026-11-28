@@ -27,7 +27,7 @@ The initial configuration makes **no font changes**. No game assemblies or propr
 
 ### Upgrading from UnityVietnameseFontSync
 
-1. Close the game. Delete `UnityVietnameseFontSync.dll` from `BepInEx/plugins/` (including any subfolders) so the two plugins don't run together. UnityFontSync logs a warning with the old DLL's path if it still finds it.
+1. Close the game. Delete `UnityVietnameseFontSync.dll` from `BepInEx/plugins/` (including any subfolders) so the two plugins don't run together. UnityFontSync logs the path if it finds the old DLL and skips font changes if BepInEx loaded the old plugin, even under a different filename.
 2. Install `UnityFontSync.dll`. If you used a `Fonts/` directory beside the old DLL, move or copy it beside the new DLL. Update any absolute paths if you move those files.
 3. On first launch, if `BepInEx/config/zeldrisho.UnityVietnameseFontSync.cfg` exists and `BepInEx/config/zeldrisho.UnityFontSync.cfg` does not, the plugin copies the old config to the new path, loads its values, and logs the migration. The original is kept as a backup. If the new file already exists, it wins; merge any old settings manually with the game closed.
 

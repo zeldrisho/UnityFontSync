@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx.Configuration;
@@ -7,7 +6,8 @@ namespace UnityFontSync
 {
     internal static class LegacyInstallation
     {
-        private const string ConfigName = "zeldrisho.UnityVietnameseFontSync.cfg";
+        public const string PluginGuid = "zeldrisho.UnityVietnameseFontSync";
+        private const string ConfigName = PluginGuid + ".cfg";
         private const string DllName = "UnityVietnameseFontSync.dll";
 
         public static string MigrateConfig(ConfigFile config)
@@ -25,8 +25,14 @@ namespace UnityFontSync
         public static IEnumerable<string> FindOldDlls(string pluginDirectory)
         {
             if (!Directory.Exists(pluginDirectory)) yield break;
-            foreach (string path in Directory.EnumerateFiles(pluginDirectory, "*", SearchOption.AllDirectories))
-                if (string.Equals(Path.GetFileName(path), DllName, StringComparison.OrdinalIgnoreCase)) yield return path;
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                MatchCasing = MatchCasing.CaseInsensitive,
+                AttributesToSkip = 0
+            };
+            foreach (string path in Directory.EnumerateFiles(pluginDirectory, DllName, options)) yield return path;
         }
     }
 }

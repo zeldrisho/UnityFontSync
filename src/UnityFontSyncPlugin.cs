@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
+using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -36,7 +37,6 @@ namespace UnityFontSync
                 _settings = new PluginSettings(Config);
                 Logger.LogInfo("Configuration loaded (Enabled=" + _settings.Enabled + ", profiles=" + _settings.Profiles.Count +
                     ", rules=" + _settings.Rules.Count + ", Diagnostics=" + _settings.Diagnostics + ").");
-                InitializeRuntime();
             }
             catch (Exception ex) { Logger.LogError("Invalid configuration; no fonts will be changed: " + ex); }
         }
@@ -53,11 +53,16 @@ namespace UnityFontSync
         }
 
         /// <summary>
-        /// Retries runtime initialization after Unity startup.
+        /// Initializes scanning after the chainloader has registered the other plugins.
         /// </summary>
         private void Start()
         {
             Logger.LogInfo("Start entered.");
+            if (Chainloader.PluginInfos.TryGetValue(LegacyInstallation.PluginGuid, out var legacy))
+            {
+                Logger.LogWarning("The old plugin is loaded from '" + legacy.Location + "'. UnityFontSync will not change fonts. Close the game, delete the old DLL, and restart.");
+                return;
+            }
             InitializeRuntime();
         }
 
