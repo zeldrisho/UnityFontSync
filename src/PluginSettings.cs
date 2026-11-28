@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
 
-namespace UnityVietnameseFontSync
+namespace UnityFontSync
 {
     internal sealed class FontProfile
     {
@@ -31,7 +31,8 @@ namespace UnityVietnameseFontSync
             ScanInterval = config.Bind("General", "ScanInterval", 2f, new ConfigDescription("Seconds between discovery scans; 0 disables periodic scans.", new AcceptableValueRange<float>(0f, 300f))).Value;
             RetryInterval = config.Bind("General", "RetryInterval", 30f, new ConfigDescription("Seconds before retrying a failed font mutation.", new AcceptableValueRange<float>(1f, 600f))).Value;
             Exclusions = FontRules.Split(config.Bind("Rules", "Exclude", "", "Comma-separated asset-name fragments excluded before all rules; include your game's icon fonts here.").Value);
-            Characters = FontRules.Characters(config.Bind("Fonts", "CustomCharacters", "", "Extra characters in addition to ASCII and precomposed Vietnamese. No translated text is normalized.").Value);
+            var preset = config.Bind("Fonts", "CharacterPreset", CharacterPreset.AsciiAndVietnamese, "Required glyph preset: None, Ascii, or AsciiAndVietnamese.").Value;
+            Characters = FontRules.Characters(preset, config.Bind("Fonts", "CustomCharacters", "", "Literal characters added to the selected preset. No game text is normalized.").Value);
             foreach (string id in FontRules.Split(config.Bind("Fonts", "Profiles", "default", "Comma-separated profile IDs.").Value))
             {
                 ValidateId(id);

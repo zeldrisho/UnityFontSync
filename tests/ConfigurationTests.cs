@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
-using UnityVietnameseFontSync;
+using UnityFontSync;
 using Xunit;
 
 public sealed class ConfigurationTests
@@ -37,7 +37,7 @@ public sealed class ConfigurationTests
     [Fact]
     public void CharacterPresetIncludesVietnameseUpperLowerAndScalars()
     {
-        uint[] codes = FontRules.Characters("😀\u0301");
+        uint[] codes = FontRules.Characters(CharacterPreset.AsciiAndVietnamese, "😀\u0301");
         foreach (char c in "ăâêôơưđĂÂÊÔƠƯĐàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ")
         {
             Assert.Contains((uint)c, codes);
@@ -46,7 +46,22 @@ public sealed class ConfigurationTests
         Assert.Contains(0x1F600u, codes);
         Assert.Contains(0x0301u, codes);
         Assert.Equal(codes.Length, codes.Distinct().Count());
-        Assert.Throws<ArgumentException>(() => FontRules.Characters("\uD800"));
+        Assert.Throws<ArgumentException>(() => FontRules.Characters(CharacterPreset.None, "\uD800"));
+    }
+
+    [Fact]
+    public void AsciiPresetExcludesVietnamese()
+    {
+        var settings = Load("[Fonts]\nCharacterPreset = Ascii\n");
+        Assert.Equal(Enumerable.Range(32, 95).Select(code => (uint)code), settings.Characters);
+    }
+
+    [Fact]
+    public void NonePresetUsesOnlyCustomCharacters()
+    {
+        var settings = Load("[Fonts]\nCharacterPreset = None\nCustomCharacters = 日本😀日\n");
+        Assert.Equal(new uint[] { '日', '本', 0x1F600 }, settings.Characters);
+        Assert.Empty(Load("[Fonts]\nCharacterPreset = None\n").Characters);
     }
 
     /// <summary>
@@ -85,6 +100,7 @@ public sealed class ConfigurationTests
     public void DefaultsNeverMutateFonts()
     {
         var settings = Load("");
+        Assert.Equal(FontRules.Characters(CharacterPreset.AsciiAndVietnamese, ""), settings.Characters);
         Assert.Empty(settings.Rules);
         Assert.Equal("", settings.Profiles[0].File);
     }

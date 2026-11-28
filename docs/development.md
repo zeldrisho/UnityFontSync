@@ -1,6 +1,6 @@
 # Development
 
-For CI, packaging, and publication instructions, see the [release guide](release.md).
+For CI, packaging, and publication instructions, see the [release guide](releasing.md).
 
 ## Toolchain and layout
 
@@ -13,29 +13,21 @@ For CI, packaging, and publication instructions, see the [release guide](release
 
 ## Commands
 
-Run from the repository root. Create and activate a Python virtual environment, then install the hash-verified packaging dependency:
+Run from the repository root. The packager and its tests use only the Python standard library; no virtual environment or pip install is required.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --require-hashes -r scripts/requirements.txt
-```
-
-Activate the environment again in new shells before running Python tests or packaging. On Windows, use `.venv\Scripts\Activate.ps1` in PowerShell instead of `source`.
-
-```bash
-dotnet restore UnityVietnameseFontSync.slnx --locked-mode
-dotnet format whitespace UnityVietnameseFontSync.slnx --no-restore --verify-no-changes
-dotnet build UnityVietnameseFontSync.slnx -c Release --no-restore --warnaserror
-dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release --no-build --no-restore
+dotnet restore UnityFontSync.slnx --locked-mode
+dotnet format whitespace UnityFontSync.slnx --no-restore --verify-no-changes
+dotnet build UnityFontSync.slnx -c Release --no-restore --warnaserror
+dotnet test tests/UnityFontSync.Tests.csproj -c Release --no-build --no-restore
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
-To apply formatting, omit `--verify-no-changes`. Output: `src/bin/Release/netstandard2.1/UnityVietnameseFontSync.dll`. Deploy only that DLL, manually, to the game's plugin directory. Build/test commands never deploy.
+To apply formatting, omit `--verify-no-changes`. Output: `src/bin/Release/netstandard2.1/UnityFontSync.dll`. Deploy only that DLL, manually, to the game's plugin directory. Build/test commands never deploy.
 
 Dependencies use exact versions plus lock files. UnityEngine.Modules 2022.3.0 is an intentional compile-only compatibility baseline, not a required game version; blindly selecting the newest Unity package could introduce newer runtime API dependencies. No Unity/TMP/game DLL ships with the plugin.
 
-Edit `Version`, display name, and GUID in `src/UnityVietnameseFontSync.csproj`, not the generated plugin constants. Use three-part SemVer; the SDK derives assembly/file versions. Restore/build does not require BepInEx templates to be installed.
+Edit `Version`, display name, and GUID in `src/UnityFontSync.csproj`, not the generated plugin constants. Use three-part SemVer; the SDK derives assembly/file versions. Restore/build does not require BepInEx templates to be installed.
 
 ## Runtime design
 
@@ -43,8 +35,9 @@ Edit `Version`, display name, and GUID in `src/UnityVietnameseFontSync.csproj`, 
 |---|---|
 | `src/FontRules.cs` | Matching, list parsing, paths, Unicode preset |
 | `src/PluginSettings.cs` | One BepInEx config; profiles, rules, validation |
+| `src/LegacyInstallation.cs` | Config migration and detection of the old DLL |
 | `src/TmpRuntime.cs` | Discover and validate TMP capabilities without a TMP compile-time reference |
-| `src/UnityVietnameseFontSyncPlugin.cs` | Generation, discovery, mutation, rollback, refresh |
+| `src/UnityFontSyncPlugin.cs` | Generation, discovery, mutation, rollback, refresh |
 
 At startup the adapter probes loaded TMP types, required properties, character APIs, and a compatible multi-argument Font-to-SDF creation overload. Unsupported capabilities prevent mutation; scene/periodic scans retry discovery so late-loaded TMP assemblies can be handled, with warnings logged only once. Optional trailing creation parameters use their declared defaults. Version strings are not used to choose behavior. Native runtime failures can still occur and need in-game testing.
 
@@ -75,13 +68,13 @@ A local Unity Mono plugin run logged successful preflight for two profiles, incl
 
 ### Automated and in-game checks
 
-Unit tests exercise configuration, matching, paths, Unicode scalars, adapter capability checks, optional parameters, and failed glyph-preflight reporting. Packaging tests check version/tag validation, changelog requirements, the exact four-file layout, documentation links, deterministic archive contents, and rejection of XML DTDs/entities before output is created. These are not native rendering tests.
+Unit tests exercise configuration, upgrade handling, matching, paths, Unicode scalars, adapter capability checks, optional parameters, and failed glyph-preflight reporting. Packaging tests check version/tag validation, changelog requirements, the exact four-file layout, documentation links, deterministic archive contents, and malformed project XML. These are not native rendering tests.
 
 Optional local API-surface check (no game process or native font calls):
 
 ```bash
 GAME_MANAGED_PATH="/path/to/Game_Data/Managed" \
-  dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release --filter ExternalGameApi
+  dotnet test tests/UnityFontSync.Tests.csproj -c Release --filter ExternalGameApi
 ```
 
 The optional check loads the selected assembly set in an isolated context and is explicitly skipped without the environment variable. It passed against both available Unity 2022-era and Unity 6-era game reference sets. No game names or paths are encoded in tests or runtime decisions.
@@ -89,7 +82,7 @@ The optional check loads the selected assembly set in an isolated context and is
 Before claiming runtime support, manually test:
 
 - Exact Fallback and Synchronize rules, multiple profiles, missing files/glyphs, and atlas exhaustion.
-- All Vietnamese cases/tones, combining marks, punctuation, icons, original-language fallbacks, rich text, and weights.
+- The configured character set (for example, Vietnamese letters in both cases and all tones), combining marks, punctuation, icons, original-language fallbacks, rich text, and weights.
 - Outlines/shadows, spacing, wrapping, clipping, and small/large sizes.
 - Startup, scenes, async loads, inactive text activation, retries, and long-session atlas growth.
 - XUnity coexistence with its competing TMP font settings empty.

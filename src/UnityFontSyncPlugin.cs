@@ -3,14 +3,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using BepInEx;
+using BepInEx.Bootstrap;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-namespace UnityVietnameseFontSync
+namespace UnityFontSync
 {
     [BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
-    public sealed class UnityVietnameseFontSyncPlugin : BaseUnityPlugin
+    public sealed class UnityFontSyncPlugin : BaseUnityPlugin
     {
         private PluginSettings _settings;
         private TmpRuntime _tmp;
@@ -28,22 +29,40 @@ namespace UnityVietnameseFontSync
         private void Awake()
         {
             Logger.LogInfo("Awake entered; loading configuration.");
+            WarnAboutOldDlls();
             try
             {
+                string oldConfig = LegacyInstallation.MigrateConfig(Config);
+                if (oldConfig != null) Logger.LogInfo("Migrated configuration from '" + oldConfig + "' to '" + Config.ConfigFilePath + "'. The original was kept.");
                 _settings = new PluginSettings(Config);
                 Logger.LogInfo("Configuration loaded (Enabled=" + _settings.Enabled + ", profiles=" + _settings.Profiles.Count +
                     ", rules=" + _settings.Rules.Count + ", Diagnostics=" + _settings.Diagnostics + ").");
-                InitializeRuntime();
             }
             catch (Exception ex) { Logger.LogError("Invalid configuration; no fonts will be changed: " + ex); }
         }
 
+        private void WarnAboutOldDlls()
+        {
+            try
+            {
+                foreach (string path in LegacyInstallation.FindOldDlls(Paths.PluginPath))
+                    Logger.LogWarning("Old plugin DLL found at '" + path + "'. Close the game and delete it to avoid running both plugins.");
+            }
+            catch (IOException ex) { Logger.LogWarning("Could not check for the old plugin DLL: " + ex.Message); }
+            catch (UnauthorizedAccessException ex) { Logger.LogWarning("Could not check for the old plugin DLL: " + ex.Message); }
+        }
+
         /// <summary>
-        /// Retries runtime initialization after Unity startup.
+        /// Initializes scanning after the chainloader has registered the other plugins.
         /// </summary>
         private void Start()
         {
             Logger.LogInfo("Start entered.");
+            if (Chainloader.PluginInfos.TryGetValue(LegacyInstallation.PluginGuid, out var legacy))
+            {
+                Logger.LogWarning("The old plugin is loaded from '" + legacy.Location + "'. UnityFontSync will not change fonts. Close the game, delete the old DLL, and restart.");
+                return;
+            }
             InitializeRuntime();
         }
 
@@ -97,7 +116,7 @@ namespace UnityVietnameseFontSync
             {
                 Object root = null;
                 uint[] remaining = _settings.Characters;
-                for (int i = 0; i < files.Count && remaining.Length > 0; i++)
+                for (int i = 0; i < files.Count && (i == 0 || remaining.Length > 0); i++)
                 {
                     string path = FontRules.ResolvePath(files[i], Environment.GetFolderPath(Environment.SpecialFolder.Fonts), directory);
                     if (!File.Exists(path)) throw new FileNotFoundException("Font file not found", path);
@@ -112,6 +131,7 @@ namespace UnityVietnameseFontSync
                     _tmp.SetFallbacks(asset, _tmp.NewFallbacks());
                     if (root == null) root = asset;
                     else _tmp.Fallbacks(root).Add(asset);
+                    if (remaining.Length == 0) break;
                     bool complete;
                     uint[] missing;
                     try { complete = _tmp.AddCharacters(asset, remaining, out missing); }

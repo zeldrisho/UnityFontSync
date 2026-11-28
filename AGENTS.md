@@ -1,38 +1,39 @@
-# Agent Instructions
+# Repository Guidelines
 
-## Toolchain
+## Project Structure
 
-- Use stable .NET 10 via `global.json`, Python 3 for packaging checks, and `fd` for file discovery.
-- Restore with `dotnet restore UnityVietnameseFontSync.slnx --locked-mode`.
-- Stop and report missing development tools or dependencies.
+`UnityFontSync.slnx` contains the Unity Mono BepInEx plugin in `src/` and Unity-independent xUnit tests in `tests/`. `scripts/` contains the release packager and its Python tests; `docs/` contains the configuration, troubleshooting, development, and release guides.
 
-## Commands
+## Build, Test, and Development
 
-| Task | Command |
-|---|---|
-| Configuration/adapter tests | `dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release` |
-| Release packaging tests | `python3 -m unittest discover -s scripts -p 'test_*.py'` |
-| Check formatting | `dotnet format whitespace UnityVietnameseFontSync.slnx --no-restore --verify-no-changes` |
-| Build | `dotnet build UnityVietnameseFontSync.slnx -c Release --no-restore --warnaserror` |
+Run from the repository root with a stable .NET 10 SDK and Python 3. The packaging checks use only the Python standard library.
 
-## Key Conventions
+```bash
+dotnet restore UnityFontSync.slnx --locked-mode
+dotnet format whitespace UnityFontSync.slnx --no-restore --verify-no-changes
+dotnet build UnityFontSync.slnx -c Release --no-restore --warnaserror
+dotnet test tests/UnityFontSync.Tests.csproj -c Release --no-build --no-restore
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
 
-- Edit plugin identity/version in `src/UnityVietnameseFontSync.csproj`; do not edit generated `MyPluginInfo` constants.
-- Keep game paths/mappings, game DLLs, and proprietary fonts out of committed runtime/build configuration.
-- Keep runtime compatibility checks capability-based; do not add game-name/version heuristics.
-- Keep destructive synchronization opt-in and unmatched fonts unchanged.
-- Update lock files with dependency changes; review Unity baseline upgrades for compatibility.
-- Record user-visible changes under `Unreleased` in `CHANGELOG.md`.
-- Do not deploy, publish, or commit unless requested.
+These commands verify locked dependencies and formatting, build the Release DLL, and run unit and packaging tests. Update NuGet lock files when dependencies change and review Unity baseline upgrades for compatibility. For approved in-game checks, manually copy only `src/bin/Release/netstandard2.1/UnityFontSync.dll` into the game's BepInEx plugin directory.
 
-## External References
+## Runtime and Configuration
 
-| Need | File |
-|---|---|
-| User setup | `README.md` |
-| Configuration contract | `docs/configuration.md` |
-| Runtime design, build, testing | `docs/development.md` |
-| Release process and packaging | `docs/release.md` |
-| Change history | `CHANGELOG.md` |
-| CI | `.github/workflows/ci.yml` |
-| Published releases | `.github/workflows/release.yml` |
+Edit plugin identity and version in `src/UnityFontSync.csproj`, not the generated `MyPluginInfo` constants. Probe runtime capabilities rather than checking game names or versions. Keep destructive Synchronize opt-in and leave unmatched fonts unchanged. Do not commit local game paths or mappings, game assemblies, or proprietary fonts.
+
+## Coding Style
+
+Follow `.editorconfig`: UTF-8, LF, four spaces for C# and project files, and two for YAML/JSON. Match existing C# naming: PascalCase for types and methods, camelCase for locals and parameters. Omit `--verify-no-changes` to apply whitespace fixes.
+
+## Testing Guidelines
+
+Name xUnit methods after the expected behavior (e.g., `DefaultsNeverMutateFonts`); use `test_*.py` files and `test_` methods for Python `unittest`. Add regression tests for changed behavior. Automated checks do not validate native rendering; follow `docs/development.md` for in-game checks before claiming runtime compatibility.
+
+## Commits and Pull Requests
+
+Do not deploy, publish, or commit unless asked. Use short, imperative commit subjects with prefixes used in history: `feat:`, `fix:`, `docs:`, or `chore:`. Keep user-facing changes under `Unreleased` in `CHANGELOG.md` until preparing a release.
+
+Review the entire diff against the base branch. Open new PRs as drafts with a `<type>: <subject>` or `<type>(<scope>): <subject>` title; use `!` only for a breaking external contract.
+
+Write the body as a short cover note for reviewers: lead with changed behavior and its effect, then explain migration, risk, or review focus when useful. Skip boilerplate sections and routine check logs. Link only verified issues. Mention the Unity/TMP environment or include before/after screenshots when rendering evidence helps review.

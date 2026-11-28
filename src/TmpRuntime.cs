@@ -3,7 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 
-namespace UnityVietnameseFontSync
+namespace UnityFontSync
 {
     // This adapter deliberately has no compile-time dependency on a game's TMP assembly.
     internal sealed class TmpRuntime

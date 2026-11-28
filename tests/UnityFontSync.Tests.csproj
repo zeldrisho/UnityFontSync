@@ -10,6 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="build" />
     <Compile Include="../src/FontRules.cs" Link="FontRules.cs" />
+    <Compile Include="../src/LegacyInstallation.cs" Link="LegacyInstallation.cs" />
     <Compile Include="../src/PluginSettings.cs" Link="PluginSettings.cs" />
     <Compile Include="../src/TmpRuntime.cs" Link="TmpRuntime.cs" />
   </ItemGroup>
