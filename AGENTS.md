@@ -1,38 +1,31 @@
-# Agent Instructions
+# Repository Guidelines
 
-## Toolchain
+## Project Structure
 
-- Use stable .NET 10 via `global.json`, Python 3 for packaging checks, and `fd` for file discovery.
-- Restore with `dotnet restore UnityVietnameseFontSync.slnx --locked-mode`.
-- Stop and report missing development tools or dependencies.
+`UnityVietnameseFontSync.slnx` contains a BepInEx plugin for Unity Mono and a Unity-independent xUnit test project. In `src/`, `FontRules.cs` and `PluginSettings.cs` handle matching and configuration, `TmpRuntime.cs` probes TextMesh Pro (TMP) capabilities, and `UnityVietnameseFontSyncPlugin.cs` applies font changes and handles rollback. `tests/` covers configuration and the TMP adapter; `scripts/` contains the release packager and its Python tests. See `docs/` for development, configuration, and release guides. Users supply fonts; never commit proprietary fonts, game assemblies, or local game configuration.
 
-## Commands
+## Build, Test, and Development
 
-| Task | Command |
-|---|---|
-| Configuration/adapter tests | `dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release` |
-| Release packaging tests | `python3 -m unittest discover -s scripts -p 'test_*.py'` |
-| Check formatting | `dotnet format whitespace UnityVietnameseFontSync.slnx --no-restore --verify-no-changes` |
-| Build | `dotnet build UnityVietnameseFontSync.slnx -c Release --no-restore --warnaserror` |
+Run from the repository root with a stable .NET 10 SDK. For Python checks, activate a virtual environment and install dependencies with `python -m pip install --require-hashes -r scripts/requirements.txt`.
 
-## Key Conventions
+```bash
+dotnet restore UnityVietnameseFontSync.slnx --locked-mode
+dotnet format whitespace UnityVietnameseFontSync.slnx --no-restore --verify-no-changes
+dotnet build UnityVietnameseFontSync.slnx -c Release --no-restore --warnaserror
+dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release --no-build --no-restore
+python3 -m unittest discover -s scripts -p 'test_*.py'
+```
 
-- Edit plugin identity/version in `src/UnityVietnameseFontSync.csproj`; do not edit generated `MyPluginInfo` constants.
-- Keep game paths/mappings, game DLLs, and proprietary fonts out of committed runtime/build configuration.
-- Keep runtime compatibility checks capability-based; do not add game-name/version heuristics.
-- Keep destructive synchronization opt-in and unmatched fonts unchanged.
-- Update lock files with dependency changes; review Unity baseline upgrades for compatibility.
-- Record user-visible changes under `Unreleased` in `CHANGELOG.md`.
-- Do not deploy, publish, or commit unless requested.
+These commands verify locked dependencies and formatting, build the Release DLL, and run unit and packaging tests. For in-game checks, manually copy only `src/bin/Release/netstandard2.1/UnityVietnameseFontSync.dll` into the game's BepInEx plugin directory.
 
-## External References
+## Coding Style
 
-| Need | File |
-|---|---|
-| User setup | `README.md` |
-| Configuration contract | `docs/configuration.md` |
-| Runtime design, build, testing | `docs/development.md` |
-| Release process and packaging | `docs/release.md` |
-| Change history | `CHANGELOG.md` |
-| CI | `.github/workflows/ci.yml` |
-| Published releases | `.github/workflows/release.yml` |
+Follow `.editorconfig`: UTF-8, LF, four spaces for C# and project files, and two for YAML/JSON. Match existing C# naming: PascalCase for types and methods, camelCase for locals and parameters. Omit `--verify-no-changes` to apply whitespace fixes.
+
+## Testing Guidelines
+
+Name xUnit methods after the expected behavior (e.g., `DefaultsNeverMutateFonts`); use `test_*.py` files and `test_` methods for Python `unittest`. Add regression tests for changed behavior. Automated checks do not validate native rendering; follow `docs/development.md` for in-game checks before claiming runtime compatibility.
+
+## Commits and Pull Requests
+
+Use short, imperative subjects with prefixes used in history: `feat:`, `fix:`, `docs:`, or `chore:`. In pull requests, explain the behavior change, link relevant issues, and report checks run. For rendering changes, note the Unity/TMP environment and include before/after screenshots when useful. Keep user-facing changes under `Unreleased` in `CHANGELOG.md`.
