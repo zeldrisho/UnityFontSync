@@ -28,15 +28,13 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: plugin
+          name: UnityFontSync
           path: artifacts/plugin
-
-      - run: python3 -m pip install --require-hashes -r scripts/requirements.txt
 
       - name: Validate release metadata and package plugin
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/package.py --tag "$RELEASE_TAG" --dll artifacts/plugin/UnityVietnameseFontSync.dll
+        run: python3 scripts/package.py --tag "$RELEASE_TAG" --dll artifacts/plugin/UnityFontSync.dll
 
       - name: Publish release
         env:

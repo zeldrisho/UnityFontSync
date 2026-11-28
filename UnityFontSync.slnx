@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/UnityFontSync.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/UnityFontSync.Tests.csproj" />
+  </Folder>
+</Solution>

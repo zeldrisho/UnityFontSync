@@ -1,40 +1,35 @@
-# Unity Vietnamese Font Sync
+# UnityFontSync
 
-A configurable **BepInEx 5 plugin for Unity Mono games using TextMeshPro**. Add missing Vietnamese glyphs or use a consistent replacement font for selected font groups.
+Configurable **glyph fallback and TextMeshPro font synchronization for Unity Mono games**, delivered as a BepInEx 5 plugin. Add missing glyphs or apply a consistent replacement font to selected font groups. For example, use it to add accented letters to a Vietnamese fan translation.
 
-This plugin does not translate text. It can work alongside [XUnity.AutoTranslator](https://github.com/bbepis/XUnity.AutoTranslator) or an existing Vietnamese translation.
+The plugin does not translate text. It can work alongside [XUnity.AutoTranslator](https://github.com/bbepis/XUnity.AutoTranslator) or an existing translation.
 
 ## Compatibility
 
 - Windows, BepInEx 5, Unity Mono, and compatible TextMeshPro APIs.
-- No game-specific font mappings or paths are built in.
 - BepInEx 6, IL2CPP, legacy Unity UI, NGUI, and UI Toolkit are not supported.
-- TMP APIs are discovered at runtime; missing required capabilities disable font changes with a log message. This is not a guarantee of compatibility with every Unity/TMP version.
-
-## Features
-
-- Named font profiles and explicitly ordered matching rules.
-- **Fallback:** retain original glyphs and append a Vietnamese-capable font.
-- **Synchronize:** opt-in replacement of a matched font group's glyphs.
-- Preserve existing fallback chains; leave unmatched fonts unchanged.
-- Validate required glyph coverage before applying a profile.
-- Discover late-loaded fonts with configurable scanning, retry delays, and diagnostics.
-- Load local font files without downloading fonts or using a translation service.
+- Missing required TMP APIs disable font changes and are logged.
 
 ## Installation
 
 1. Install [BepInEx 5 for Unity Mono](https://docs.bepinex.dev/articles/user_guide/installation/index.html).
-2. Download the ZIP from the [latest release](https://github.com/zeldrisho/UnityVietnameseFontSync/releases/latest) and extract it into `<Game>/BepInEx/`. The plugin DLL should be at:
+2. Download the ZIP from the [latest release](https://github.com/zeldrisho/UnityFontSync/releases/latest) and extract it into `<Game>/BepInEx/`. The plugin DLL should be at:
    ```text
-   <Game>/BepInEx/plugins/zeldrisho.UnityVietnameseFontSync/UnityVietnameseFontSync.dll
+   <Game>/BepInEx/plugins/zeldrisho.UnityFontSync/UnityFontSync.dll
    ```
 3. Run the game once with the plugin installed to generate:
    ```text
-   <Game>/BepInEx/config/zeldrisho.UnityVietnameseFontSync.cfg
+   <Game>/BepInEx/config/zeldrisho.UnityFontSync.cfg
    ```
 4. Close the game and follow the setup steps below to discover font names and configure a matching rule.
 
 The initial configuration makes **no font changes**. No game assemblies or proprietary font files are bundled.
+
+### Upgrading from UnityVietnameseFontSync
+
+1. Close the game. Delete `UnityVietnameseFontSync.dll` from `BepInEx/plugins/` (including any subfolders) so the two plugins don't run together. UnityFontSync logs a warning with the old DLL's path if it still finds it.
+2. Install `UnityFontSync.dll`. If you used a `Fonts/` directory beside the old DLL, move or copy it beside the new DLL. Update any absolute paths if you move those files.
+3. On first launch, if `BepInEx/config/zeldrisho.UnityVietnameseFontSync.cfg` exists and `BepInEx/config/zeldrisho.UnityFontSync.cfg` does not, the plugin copies the old config to the new path, loads its values, and logs the migration. The original is kept as a backup. If the new file already exists, it wins; merge any old settings manually with the game closed.
 
 ## Configure and verify
 
@@ -44,13 +39,13 @@ With the game closed, set `Diagnostics = true` under `[General]` in the generate
 
 ### 2. Add an exact Fallback rule
 
-Close the game before editing. Create this directory and put a licensed Vietnamese-capable font file in it; fonts are not included in the release:
+Close the game before editing. Create this directory and place a licensed font that covers your required characters in it. Fonts are not included:
 
 ```text
-<Game>/BepInEx/plugins/zeldrisho.UnityVietnameseFontSync/Fonts/
+<Game>/BepInEx/plugins/zeldrisho.UnityFontSync/Fonts/
 ```
 
-Use the following example, replacing `MyVietnameseFont.ttf` and the fictional asset name `MainMenu SDF` with your filename and discovered name. Other settings can retain their generated defaults.
+This example uses a Vietnamese-capable font with the default ASCII and Vietnamese preset. Replace `MyVietnameseFont.ttf` and the fictional asset name `MainMenu SDF` with your filename and discovered name. For other scripts, choose a different `CharacterPreset` and set `CustomCharacters` as needed (see [configuration](docs/configuration.md)).
 
 ```ini
 [General]
@@ -76,50 +71,22 @@ Mode = Fallback
 
 Fallback retains original glyphs and adds missing-character coverage. To replace incorrect existing glyphs or make accented and unaccented letters use the same replacement style, change only `Mode = Fallback` to `Mode = Synchronize`.
 
-**Synchronize clears the matched font's whole character table in memory.** Use narrow rules and check symbols, untranslated text, and layout. Both modes preserve existing fallback chains and leave unmatched fonts unchanged. Matching outlines, shadows, spacing, and line breaks is not guaranteed. Restart without the plugin to restore the game's original assets.
+**Synchronize clears the matched font's whole character table in memory.** Use narrow rules and check symbols, untranslated text, and layout. Unmatched fonts are left alone.
 
 ### 3. Verify and turn off diagnostics
 
 Restart the game. Check the log for a loaded profile and an `Applied` rule, then visually check the relevant screens. Successful log messages do not guarantee correct rendering or layout.
 
-Once verified, close the game, set `Diagnostics = false`, and restart. This stops discovered-font-name logging. With at least one ready profile, scanning and font changes continue; otherwise, game-font enumeration is skipped while diagnostics are off. Normal status messages, warnings, and errors remain enabled; there is no separate plugin debug setting, and you do not need to disable BepInEx logging globally. Re-enable diagnostics when troubleshooting or discovering more fonts.
+Once verified, close the game, set `Diagnostics = false`, and restart to stop font-name logging. Warnings and errors remain enabled.
 
-See [configuration](docs/configuration.md) for secondary font files, multiple profiles, matching modes, exclusions, and atlas settings.
+To restore the game's original fonts, set `Enabled = false` and restart. To uninstall, close the game and remove the plugin DLL.
 
-## With XUnity.AutoTranslator
+## Guides
 
-If XUnity.AutoTranslator's `FallbackFontTextMeshPro` already renders Vietnamese with acceptable styling, you don't need this plugin. Use it when you need targeted font replacement, consistent accented/unaccented styling, or different replacement fonts for different text groups.
-
-Only when migrating TMP font handling to this plugin, start with XUnity's competing font settings empty:
-
-```ini
-[Behaviour]
-OverrideFontTextMeshPro=
-FallbackFontTextMeshPro=
-```
-
-Keep translation enabled. This plugin neither edits XUnity configuration nor rewrites translated strings. Avoid `RemoveAllDiacritics` in translation postprocessing.
-
-## Troubleshooting
-
-| Symptom | Check |
-|---|---|
-| Nothing changes | `Rules.Order`, exact asset names, `Enabled`, and profile `File`; rules are empty by default |
-| Startup logs appear, but no later font discovery | If the game removes or disables BepInEx's manager object, try `[Chainloader] HideManagerGameObject = true` in `BepInEx/config/BepInEx.cfg`, then restart |
-| Profile disabled | Log warnings for missing files, API failures, or missing `U+...` characters; try another font or larger atlas |
-| Accents look wrong | Fallback cannot replace an existing incorrect glyph; consider narrowly targeted synchronization |
-| Mixed styles | Fallback preserves available original glyphs; synchronization changes the whole matched font group |
-| Icons/other languages disappear | Avoid broad synchronization and verify preserved fallback coverage |
-| Combining marks fail | Add marks to `CustomCharacters`; test the source font and TMP shaping behavior |
-
-`HideManagerGameObject` is a BepInEx setting, not a plugin setting; do not add it to this plugin's config. It hides BepInEx's manager object from scene discovery to help protect it from game cleanup. It affects all plugins on that manager and is not required in every game. Keep it enabled in installations where it restores ongoing scanning.
-
-To disable, set `Enabled = false` and restart. To uninstall, close the game and remove the plugin DLL.
-
-## Development
-
-See the [development guide](docs/development.md) for setup, build/test commands, runtime design, and validation limits, and the [release guide](docs/release.md) for packaging and publication.
+- [Configuration reference](docs/configuration.md): character sets, multiple profiles, fallback files, and XUnity.AutoTranslator setup.
+- [Troubleshooting guide](docs/troubleshooting.md): missing glyphs, font discovery, and rendering issues.
+- [Development guide](docs/development.md) and [release guide](docs/releasing.md): build, test, package, and publish.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)

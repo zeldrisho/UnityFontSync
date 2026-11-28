@@ -1,6 +1,6 @@
 # Configuration
 
-File: `BepInEx/config/zeldrisho.UnityVietnameseFontSync.cfg`. Edit while the game is closed and restart after changes. Hot reload is not supported.
+File: `BepInEx/config/zeldrisho.UnityFontSync.cfg`. Edit while the game is closed and restart after changes. Hot reload is not supported.
 
 ## Global settings
 
@@ -11,7 +11,8 @@ File: `BepInEx/config/zeldrisho.UnityVietnameseFontSync.cfg`. Edit while the gam
 | General | ScanInterval | 2 | Discovery interval in seconds, 0–300; zero disables periodic scans, not startup/scene scans |
 | General | RetryInterval | 30 | Delay before retrying a failed font mutation, 1–600 seconds |
 | Fonts | Profiles | default | Comma-separated profile IDs |
-| Fonts | CustomCharacters | empty | Characters added to the ASCII/Vietnamese preset for every profile |
+| Fonts | CharacterPreset | AsciiAndVietnamese | Base required character set for every profile: `AsciiAndVietnamese`, `Ascii`, or `None` |
+| Fonts | CustomCharacters | empty | Literal characters added to the selected preset for every profile |
 | Rules | Order | empty | Comma-separated rule IDs in first-match order |
 | Rules | Exclude | empty | Case-insensitive asset-name fragments excluded before all rules |
 
@@ -19,7 +20,7 @@ Enable `Diagnostics` during setup or troubleshooting to discover asset names, th
 
 IDs contain letters, digits, underscores, or hyphens. Lists trim whitespace and remove exact duplicates. IDs/profile references are case-sensitive; asset matching is case-insensitive. Unlisted sections are inactive.
 
-The preset covers printable ASCII and uppercase/lowercase precomposed Vietnamese. Add curly quotes, ellipsis, combining marks, or other required characters explicitly. Game text is not normalized or rewritten. Invalid surrogate sequences are rejected.
+`AsciiAndVietnamese` preserves the original coverage: printable ASCII and uppercase/lowercase precomposed Vietnamese. `Ascii` requires only printable ASCII; `None` starts with an empty set so `CustomCharacters` can define all required characters. For example, use `CharacterPreset = None` and `CustomCharacters = 日本語` to preflight only those three characters. Add curly quotes, ellipsis, combining marks, and any other required characters explicitly. Game text is not normalized or rewritten. Invalid surrogate sequences are rejected.
 
 ## Profiles: `[Font.<ID>]`
 
@@ -34,7 +35,7 @@ The preset covers printable ASCII and uppercase/lowercase precomposed Vietnamese
 
 Relative paths search `<plugin DLL directory>/Fonts/` first, then the OS Fonts directory. Absolute paths are used directly. Paths must be valid on the machine running the game; a Linux `/mnt/c/...` path is not a Windows runtime path.
 
-Profiles must successfully add the entire preset plus custom characters across `File` and `FallbackFiles` combined. Each fallback file is preloaded with only the characters still missing from earlier files. Later files are not loaded once coverage is complete. All generated files use the profile's atlas settings; the primary asset links to the generated fallback assets in order. No links back to game fonts are added.
+Profiles must successfully add the entire preset plus custom characters across `File` and `FallbackFiles` combined. Each fallback file is preloaded with only the characters still missing from earlier files. Later files are not loaded once coverage is complete. If the required set is empty, only the primary dynamic font is created, with no glyph preflight. All generated files use the profile's atlas settings; the primary asset links to the generated fallback assets in order. No links back to game fonts are added.
 
 For a profile needing secondary-file coverage:
 
@@ -67,16 +68,19 @@ If coverage remains incomplete, a needed file is missing, or TMP cannot report w
 - Synchronize can break symbols and non-Latin text absent from the replacement and preserved fallbacks. There is no automatic icon detection or serif/sans classification.
 - Keep Synchronize for narrow rules intended to replace incorrect existing glyphs or unify accented/unaccented styling. Fallback cannot replace glyphs already present in the original font.
 
-## BepInEx manager lifecycle
+## With XUnity.AutoTranslator
 
-If startup logs appear but font discovery stops before game assets load, the game may be removing or disabling BepInEx's manager object. Close the game and try this in `BepInEx/config/BepInEx.cfg` (not the plugin config):
+If [XUnity.AutoTranslator](https://github.com/bbepis/XUnity.AutoTranslator)'s `FallbackFontTextMeshPro` already renders your translation with acceptable styling, you don't need UnityFontSync. Use UnityFontSync when you need targeted replacement, consistent styling across glyphs, or different replacement fonts for different text groups.
+
+If you switch TMP font handling to UnityFontSync, clear the competing settings in XUnity.AutoTranslator's config:
 
 ```ini
-[Chainloader]
-HideManagerGameObject = true
+[Behaviour]
+OverrideFontTextMeshPro=
+FallbackFontTextMeshPro=
 ```
 
-Restart afterward. This hides BepInEx's manager object from scene discovery to help protect it from game cleanup; it affects all plugins on that manager. It is not required in every game. Keep it enabled where it restores scanning, and confirm the log shows game-font discovery and applied rules.
+Keep translation enabled. UnityFontSync neither edits XUnity's configuration nor rewrites translated strings. Avoid `RemoveAllDiacritics` in translation postprocessing.
 
 ## Multiple-profile example
 
@@ -117,8 +121,8 @@ Manual C# font changes affect the current process; they are not plugin configura
 
 Create a separate profile and narrow matching rule for each font group that needs a different style. Avoid a catch-all rule that sends every other font to one replacement; icon, symbol, and non-Latin assets may need their original glyphs. Verify the font files exist and pass glyph preflight on the target machine.
 
-Use Fallback when only missing-character coverage is needed. Use Synchronize when a matched font group should render both accented and ordinary letters through the selected profile, including when the original font already has Vietnamese glyphs but their appearance is inconsistent.
+Use Fallback when only missing-character coverage is needed. Use Synchronize when the whole matched font group should use the selected profile, for example when a font already has Vietnamese glyphs but accented and unaccented letters look inconsistent.
 
 ## Recovery
 
-Invalid IDs, atlas sizes, unknown profile references, and empty matching patterns disable initialization. BepInEx may use defaults for malformed typed values; check logs and generated comments. No disk game assets are modified. Restarting without the plugin or manual font scripts returns to the game's original loaded assets.
+Invalid IDs, atlas sizes, unknown profile references, and empty matching patterns disable initialization. BepInEx may use defaults for malformed typed values; check logs and generated comments. No disk game assets are modified. Restarting without the plugin or manual font scripts returns to the game's original loaded assets. See the [troubleshooting guide](troubleshooting.md) for discovery and rendering issues.

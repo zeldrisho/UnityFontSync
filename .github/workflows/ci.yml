@@ -28,15 +28,14 @@ jobs:
           cache: true
           cache-dependency-path: "**/packages.lock.json"
 
-      - run: dotnet restore UnityVietnameseFontSync.slnx --locked-mode
-      - run: dotnet format whitespace UnityVietnameseFontSync.slnx --no-restore --verify-no-changes
-      - run: dotnet build UnityVietnameseFontSync.slnx -c Release --no-restore --warnaserror
-      - run: dotnet test tests/UnityVietnameseFontSync.Tests.csproj -c Release --no-build --no-restore
-      - run: python3 -m pip install --require-hashes -r scripts/requirements.txt
+      - run: dotnet restore UnityFontSync.slnx --locked-mode
+      - run: dotnet format whitespace UnityFontSync.slnx --no-restore --verify-no-changes
+      - run: dotnet build UnityFontSync.slnx -c Release --no-restore --warnaserror
+      - run: dotnet test tests/UnityFontSync.Tests.csproj -c Release --no-build --no-restore
       - run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: plugin
-          path: src/bin/Release/netstandard2.1/UnityVietnameseFontSync.dll
+          name: UnityFontSync
+          path: src/bin/Release/netstandard2.1/UnityFontSync.dll
           if-no-files-found: error

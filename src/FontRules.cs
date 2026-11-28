@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace UnityVietnameseFontSync
+namespace UnityFontSync
 {
+    public enum CharacterPreset { None, Ascii, AsciiAndVietnamese }
+
     public enum MatchKind { Exact, Contains, All }
     public enum PatchMode { Fallback, Synchronize }
 
@@ -86,20 +88,24 @@ namespace UnityVietnameseFontSync
         }
 
         /// <summary>
-        /// Returns sorted, unique Unicode scalars for printable ASCII, precomposed Vietnamese, and custom characters; rejects unpaired surrogates.
+        /// Returns sorted, unique Unicode scalars from the selected preset and literal custom characters.
         /// </summary>
-        public static uint[] Characters(string extra)
+        public static uint[] Characters(CharacterPreset preset, string extra)
         {
+            if (!Enum.IsDefined(typeof(CharacterPreset), preset)) throw new ArgumentException("Fonts: invalid CharacterPreset.");
             var text = new StringBuilder();
-            for (int i = 32; i <= 126; i++) text.Append((char)i);
-            const string vowels = "aăâeêioôơuưyAĂÂEÊIOÔƠUƯY";
-            const string tones = "\u0300\u0301\u0303\u0309\u0323";
-            text.Append("đĐ").Append(vowels);
-            foreach (char vowel in vowels)
-                foreach (char tone in tones)
-                    text.Append((vowel.ToString() + tone).Normalize(NormalizationForm.FormC));
-            // Combining marks are optional custom characters: source fonts may not support them.
-            text.Append(extra ?? "");
+            if (preset != CharacterPreset.None)
+                for (int i = 32; i <= 126; i++) text.Append((char)i);
+            if (preset == CharacterPreset.AsciiAndVietnamese)
+            {
+                const string vowels = "aăâeêioôơuưyAĂÂEÊIOÔƠUƯY";
+                const string tones = "\u0300\u0301\u0303\u0309\u0323";
+                text.Append("đĐ").Append(vowels);
+                foreach (char vowel in vowels)
+                    foreach (char tone in tones)
+                        text.Append((vowel.ToString() + tone).Normalize(NormalizationForm.FormC));
+            }
+            text.Append(extra);
             var result = new HashSet<uint>();
             string value = text.ToString();
             for (int i = 0; i < value.Length; i++)

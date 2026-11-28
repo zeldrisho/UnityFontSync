@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Loader;
-using UnityVietnameseFontSync;
+using UnityFontSync;
 using Xunit;
 
 public sealed class TmpRuntimeTests
