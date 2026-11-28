@@ -11,7 +11,7 @@ CI restores in locked mode, checks formatting, builds, runs tests, checks packag
 ## Publish a release
 
 1. Finish manual validation and review the MIT license and any third-party redistribution rights.
-2. Set the project `Version`; move relevant user-facing `Unreleased` changes to `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and retain `Unreleased` above it. Keep developer instructions, CI changes, and test implementation details out of the changelog.
+2. Set the project `Version`; move relevant user-facing `Unreleased` changes to `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and retain `Unreleased` above it. Add a footer link comparing the previous tag to `vX.Y.Z` and update `[Unreleased]` to compare `vX.Y.Z` to `HEAD`. Keep developer instructions, CI changes, and test implementation details out of the changelog.
 3. Validate packaging locally, commit, and push a matching stable `vX.Y.Z` tag only when ready to publish.
 4. The release workflow reruns CI, validates tag/version/changelog consistency, creates the allowlisted ZIP, and publishes a normal GitHub release automatically. **Tagging is the publication trigger; there is no draft/manual-publish step.**
 

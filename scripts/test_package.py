@@ -17,6 +17,12 @@ class PackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release_notes(text, "1.0.0")
 
+    def test_oldest_release_notes_exclude_changelog_navigation(self):
+        changelog = ("## [Unreleased]\n\n## [1.0.0] - 2026-10-15\n\n### Added\n- Example.\n\n"
+                     "[Unreleased]: https://example.com/compare/v1.0.0...HEAD\n"
+                     "[1.0.0]: https://example.com/releases/tag/v1.0.0\n")
+        self.assertEqual("### Added\n- Example.\n", release_notes(changelog, "1.0.0"))
+
     def test_rejects_malformed_project_before_creating_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

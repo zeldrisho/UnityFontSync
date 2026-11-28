@@ -16,7 +16,7 @@ PROJECT = "UnityFontSync"
 def release_notes(changelog, version):
     """Return notes for a dated release with at least one change entry, or raise ValueError."""
     match = re.search(
-        rf"^## \[{re.escape(version)}\] - (\d{{4}}-\d{{2}}-\d{{2}})\s*\n(.*?)(?=^## |\Z)",
+        rf"^## \[{re.escape(version)}\] - (\d{{4}}-\d{{2}}-\d{{2}})\s*\n(.*?)(?=^## |^\[(?:Unreleased|\d+\.\d+\.\d+)\]:|\Z)",
         changelog,
         re.MULTILINE | re.DOTALL,
     )
