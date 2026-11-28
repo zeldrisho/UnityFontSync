@@ -28,4 +28,8 @@ Name xUnit methods after the expected behavior (e.g., `DefaultsNeverMutateFonts`
 
 ## Commits and Pull Requests
 
-Use short, imperative subjects with prefixes used in history: `feat:`, `fix:`, `docs:`, or `chore:`. In pull requests, explain the behavior change, link relevant issues, and report checks run. For rendering changes, note the Unity/TMP environment and include before/after screenshots when useful. Keep user-facing changes under `Unreleased` in `CHANGELOG.md`.
+Use short, imperative commit subjects with prefixes used in history: `feat:`, `fix:`, `docs:`, or `chore:`. Keep user-facing changes under `Unreleased` in `CHANGELOG.md` until release.
+
+Review the entire diff against the base branch. Open new PRs as drafts with a `<type>: <subject>` or `<type>(<scope>): <subject>` title; use `!` only for a breaking external contract.
+
+Write the body as a short cover note for reviewers: lead with changed behavior and its effect, then explain migration, risk, or review focus when useful. Skip boilerplate sections and routine check logs. Link only verified issues. Mention the Unity/TMP environment or include before/after screenshots when rendering evidence helps review.
